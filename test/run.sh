@@ -40,13 +40,14 @@ start_server() {
   URL="http://127.0.0.1:$port"
 }
 
-run() { # <url> <args...>; stdin from /dev/null (no terminal)
+run() { # <url> <args...>; stdin from /dev/null, and no controlling terminal (setsid), so /dev/tty cannot be opened
   local url="$1"; shift
-  INSTALL_TEST_API_URL="$url" bash "$INSTALLER" "$@" </dev/null >"$T/out" 2>&1
+  INSTALL_TEST_API_URL="$url" setsid -w bash "$INSTALLER" "$@" </dev/null >"$T/out" 2>&1
 }
 
 # 1. --list and unknown names
 list="$(bash "$INSTALLER" --list)"; grep -q comicsbot <<<"$list" && pass "--list" || bad "--list"
+grep -Eq '^ +free-games-discord-bot +dxcufgb/free-games-discord-bot \(private: needs a token\)$' <<<"$list" && pass "--list: free-games-discord-bot is private" || bad "--list free-games-discord-bot"
 if run http://127.0.0.1:1 nosuchthing; then bad "unknown name accepted"; else grep -q "unknown name" "$T/out" && pass "unknown name refused" || bad "unknown name message"; fi
 
 # 2. public repo, no token: installs and passes the options through
@@ -61,7 +62,15 @@ else bad "public install failed: $(cat "$T/out")"; fi
 D="$T/private"; mkdir -p "$D"; make_release "$D" comicsbot 2.4.0
 start_server "$D" private
 PRIV="$URL"
-if run "$PRIV" comicsbot; then bad "private without token accepted"; else grep -q INSTALL_GITHUB_TOKEN "$T/out" && [ ! -e "$D/report" ] && pass "private needs a token" || bad "private token message"; fi
+if INSTALL_GITHUB_TOKEN='' run "$PRIV" comicsbot; then bad "private without token accepted"; else grep -q INSTALL_GITHUB_TOKEN "$T/out" && [ ! -e "$D/report" ] && pass "private needs a token" || bad "private token message"; fi
+
+# 3b. free-games-discord-bot is private too: without a token and a terminal, the same error and nothing run
+FD="$T/free-games"; mkdir -p "$FD"; make_release "$FD" free-games-discord-bot 0.1.0
+start_server "$FD" private
+if INSTALL_GITHUB_TOKEN='' run "$URL" free-games-discord-bot; then bad "free-games-discord-bot without token accepted"; else
+  grep -q 'dxcufgb/free-games-discord-bot is private' "$T/out" && grep -q INSTALL_GITHUB_TOKEN "$T/out" && [ ! -e "$FD/report" ] &&
+    pass "free-games-discord-bot needs a token" || bad "free-games-discord-bot token message: $(cat "$T/out")"
+fi
 
 # 4. private repo, wrong token: 404 explained
 if INSTALL_GITHUB_TOKEN=wrong run "$PRIV" comicsbot; then bad "wrong token accepted"; else grep -q "read access" "$T/out" && pass "wrong token explained" || bad "wrong token message: $(cat "$T/out")"; fi
