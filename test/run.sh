@@ -47,6 +47,7 @@ run() { # <url> <args...>; stdin from /dev/null (no terminal)
 
 # 1. --list and unknown names
 list="$(bash "$INSTALLER" --list)"; grep -q comicsbot <<<"$list" && pass "--list" || bad "--list"
+grep -Eq '^ +free-games-discord-bot +dxcufgb/free-games-discord-bot \(private: needs a token\)$' <<<"$list" && pass "--list: free-games-discord-bot is private" || bad "--list free-games-discord-bot"
 if run http://127.0.0.1:1 nosuchthing; then bad "unknown name accepted"; else grep -q "unknown name" "$T/out" && pass "unknown name refused" || bad "unknown name message"; fi
 
 # 2. public repo, no token: installs and passes the options through

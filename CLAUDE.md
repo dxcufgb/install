@@ -46,7 +46,7 @@ one-liner always runs `install.sh` from `main`, so every merge to `main` is live
   It is unset from the environment early (`unset INSTALL_GITHUB_TOKEN`); public products (`private` = `0`) never
   ask for one.
 - **Contract with the product repositories** (TwitchDiscordBot, DiscordComicsBot, FoundryVTT-discord-integration,
-  FoundryVTT-Private-Github-proxy, FoundryVTT-world-backup-to-git): their releases carry
+  FoundryVTT-Private-Github-proxy, FoundryVTT-world-backup-to-git, free-games-discord-bot): their releases carry
   `<name>-<version>-linux.tar.gz` (any case) and `SHA256SUMS.txt`, the archive has one top folder `<name>-<version>/`
   with `install.sh`, and the options after `<name>` are passed on unchanged. Changing any of this breaks installs
   of programs whose releases cannot change retroactively.
