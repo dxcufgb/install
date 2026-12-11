@@ -64,6 +64,14 @@ start_server "$D" private
 PRIV="$URL"
 if run "$PRIV" comicsbot; then bad "private without token accepted"; else grep -q INSTALL_GITHUB_TOKEN "$T/out" && [ ! -e "$D/report" ] && pass "private needs a token" || bad "private token message"; fi
 
+# 3b. free-games-discord-bot is private too: without a token and a terminal, the same error and nothing run
+FD="$T/free-games"; mkdir -p "$FD"; make_release "$FD" free-games-discord-bot 0.1.0
+start_server "$FD" private
+if run "$URL" free-games-discord-bot; then bad "free-games-discord-bot without token accepted"; else
+  grep -q 'dxcufgb/free-games-discord-bot is private' "$T/out" && grep -q INSTALL_GITHUB_TOKEN "$T/out" && [ ! -e "$FD/report" ] &&
+    pass "free-games-discord-bot needs a token" || bad "free-games-discord-bot token message: $(cat "$T/out")"
+fi
+
 # 4. private repo, wrong token: 404 explained
 if INSTALL_GITHUB_TOKEN=wrong run "$PRIV" comicsbot; then bad "wrong token accepted"; else grep -q "read access" "$T/out" && pass "wrong token explained" || bad "wrong token message: $(cat "$T/out")"; fi
 
